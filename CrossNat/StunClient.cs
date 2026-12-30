@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -8,12 +7,41 @@ namespace CrossNat.Client.Stun;
 
 internal sealed class StunClient
 {
+    private static readonly (string Host, int Port)[] Servers =
+{
+        ("stun.l.google.com", 19302),
+        ("stun.cloudflare.com", 3478)
+    };
     private const int Attempts = 3;
     private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(1);
 
     private readonly UdpClient _udp;
 
     public StunClient(UdpClient udp) => _udp = udp;
+
+    public async Task<IPEndPoint> GetMappedEndPointAsync()
+    {
+        List<IPEndPoint> ips = [];
+        foreach ((string host, int port) in Servers)
+        {
+            ips.Add(await this.GetMappedEndPointAsync(host, port, CancellationToken.None));
+        }
+        IPEndPoint prev = null;
+
+        for (int i = 0; i < ips.Count; i++)
+        {
+            if (prev is null || prev.Equals(ips[i]))
+            {
+                prev = ips[i];
+            }
+            else
+            {
+                throw new InvalidOperationException("Public Ip seems to be floating. You may be behing symmetric NAT.");
+            }
+        }
+
+        return prev ?? throw new InvalidOperationException("Zero public ip's found");
+    }
 
     public async Task<IPEndPoint> GetMappedEndPointAsync(
         string host, int port, CancellationToken token = default)
