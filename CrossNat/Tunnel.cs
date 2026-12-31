@@ -1,5 +1,4 @@
-﻿using CrossNat.Client.Stun;
-using System.Net;
+﻿using System.Net;
 using System.Net.Sockets;
 using static CrossNat.Client.UdpUtils;
 
@@ -9,35 +8,26 @@ namespace CrossNat.Client
     {
         public const int PingInterval = 500;
         private readonly UdpClient udp;
+        private readonly IPEndPoint peer;
 
-        private Tunnel() : this(default) { }
-        private Tunnel(UdpClient udp)
+        private Tunnel() : this(default, default) { }
+        private Tunnel(UdpClient udp, IPEndPoint peer)
         {
-            this.udp = udp ?? throw new ArgumentNullException("Non null udp client expected");
+            this.udp = udp ?? throw new ArgumentNullException(nameof(udp));
+            this.peer = peer ?? throw new ArgumentNullException(nameof(peer));
         }
 
-        public async Task<bool> SendBytesAsync(byte[] data)
+        public async ValueTask<bool> SendBytesAsync(byte[] data)
         {
-            return await this.udp.SendAsync(data) == data.Length;
+            return await this.udp.SendAsync(data, this.peer) == data.Length;
         }
 
-        public async Task<byte[]> RecieveBytes()
+        public async ValueTask<byte[]> RecieveBytes()
         {
             return (await this.udp.ReceiveAsync()).Buffer;
         }
 
-        public static async Task<Tunnel> CreateAndInitializeAsync()
-        {
-            using UdpClient udp = new(new IPEndPoint(IPAddress.Any, 0));
-            StunClient stun = new(udp);
-            IPEndPoint me = await stun.GetMappedEndPointAsync();
-            // now get the peer ip.
-
-            IPEndPoint exitNode = default;
-            return await InitializeAsync(udp, exitNode);
-        }
-
-        private static async Task<Tunnel> InitializeAsync(UdpClient udp, IPEndPoint peer)
+        public static async ValueTask<Tunnel> InitializeAsync(UdpClient udp, IPEndPoint peer)
         {
             udp.Client.ReceiveBufferSize = 4 * 1024 * 1024;
             CancellationTokenSource cts = new();
@@ -55,12 +45,9 @@ namespace CrossNat.Client
                 {
                     cts.Cancel();
                     await sending;
-                    return new Tunnel(udp);
+                    return new Tunnel(udp, peer);
                 }
-                else
-                {
-                    throw new InvalidOperationException("Unexpected data recieved from peer");
-                }
+                else { }
             }
         }
     }

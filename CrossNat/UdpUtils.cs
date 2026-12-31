@@ -7,6 +7,7 @@ namespace CrossNat.Client
     {
         public enum Handshake : byte
         {
+            Unknown = 0x0,
             Ping = 0xF3,
             Pong = 0xF4
         }
@@ -16,7 +17,7 @@ namespace CrossNat.Client
             while (!ct.IsCancellationRequested)
             {
                 await udp.SendPingAsync(peer);
-                await Task.Delay(TimeSpan.FromMilliseconds(interval), ct);
+                await Task.Delay(TimeSpan.FromMilliseconds(interval), CancellationToken.None);
             }
         }
 
@@ -30,14 +31,14 @@ namespace CrossNat.Client
             await udp.SendAsync(GetPongData(), peer);
         }
 
-        public static async Task<Handshake> RecieveFromPeerAsync(this UdpClient udp, IPEndPoint peer)
+        public static async ValueTask<Handshake> RecieveFromPeerAsync(this UdpClient udp, IPEndPoint peer)
         {
             UdpReceiveResult responce = await udp.ReceiveAsync();
             if (responce.RemoteEndPoint.Equals(peer) && responce.Buffer.Length == 1)
             {
                 return (Handshake)responce.Buffer[0];
             }
-            throw new InvalidOperationException($"Recieved non handhaske packet from {peer.Address}");
+            return default;
         }
 
         public static byte[] GetPingData()

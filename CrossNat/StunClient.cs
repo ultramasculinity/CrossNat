@@ -3,9 +3,9 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 
-namespace CrossNat.Client.Stun;
+namespace CrossNat.Client;
 
-internal sealed class StunClient
+internal struct StunClient
 {
     private static readonly (string Host, int Port)[] Servers =
 {
@@ -19,12 +19,12 @@ internal sealed class StunClient
 
     public StunClient(UdpClient udp) => _udp = udp;
 
-    public async Task<IPEndPoint> GetMappedEndPointAsync()
+    public async ValueTask<IPEndPoint> GetMappedEndPointAsync()
     {
         List<IPEndPoint> ips = [];
         foreach ((string host, int port) in Servers)
         {
-            ips.Add(await this.GetMappedEndPointAsync(host, port, CancellationToken.None));
+            ips.Add(await GetMappedEndPointAsync(host, port, CancellationToken.None));
         }
         IPEndPoint prev = null;
 
@@ -43,7 +43,7 @@ internal sealed class StunClient
         return prev ?? throw new InvalidOperationException("Zero public ip's found");
     }
 
-    public async Task<IPEndPoint> GetMappedEndPointAsync(
+    public async ValueTask<IPEndPoint> GetMappedEndPointAsync(
         string host, int port, CancellationToken token = default)
     {
         IPAddress[] addresses = await Dns.GetHostAddressesAsync(host, AddressFamily.InterNetwork, token);
@@ -69,10 +69,7 @@ internal sealed class StunClient
                     }
                 }
             }
-            catch (OperationCanceledException) when (!token.IsCancellationRequested)
-            {
-
-            }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
         }
 
         throw new TimeoutException($"STUN {host}:{port} не ответил");

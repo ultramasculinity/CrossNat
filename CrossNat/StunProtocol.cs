@@ -1,7 +1,7 @@
 ﻿using System.Net;
 using static System.Buffers.Binary.BinaryPrimitives;
 
-namespace CrossNat.Client.Stun;
+namespace CrossNat.Client;
 
 internal enum StunMessageType : ushort
 {
@@ -89,7 +89,7 @@ internal readonly ref struct StunAttribute
 
     public bool IsValid => _buffer.Length >= ValueOffset && _buffer.Length >= ValueOffset + Length;
 
-    private int PaddedSize => ValueOffset + ((Length + Alignment - 1) & ~(Alignment - 1));
+    private int PaddedSize => ValueOffset + (Length + Alignment - 1 & ~(Alignment - 1));
 }
 
 internal readonly ref struct StunXorAddress
@@ -112,8 +112,8 @@ internal readonly ref struct StunXorAddress
 
     public bool IsValid =>
         _buffer.Length >= AddressOffset &&
-        ((Family == StunAddressFamily.IPv4 && XorAddress.Length == IPv4Size) ||
-         (Family == StunAddressFamily.IPv6 && XorAddress.Length == IPv6Size));
+        (Family == StunAddressFamily.IPv4 && XorAddress.Length == IPv4Size ||
+         Family == StunAddressFamily.IPv6 && XorAddress.Length == IPv6Size);
 
     public IPEndPoint ToEndPoint(ReadOnlySpan<byte> xorKey)
     {
