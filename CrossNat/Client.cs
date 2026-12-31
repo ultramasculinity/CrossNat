@@ -3,7 +3,7 @@ using System.Net.Sockets;
 
 namespace CrossNat.Client
 {
-    internal struct Client
+    internal readonly struct Client
     {
         private readonly UdpClient udp;
         public Client()

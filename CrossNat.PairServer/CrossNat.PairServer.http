@@ -1,0 +1,9 @@
+@CrossNat.PairServer_HostAddress = http://localhost:5200
+
+POST {{CrossNat.PairServer_HostAddress}}/Pairing/GetExitNode
+Content-Type: application/json
+
+{"Ip":"192.168.1.1","Port":"80"}
+
+
+###
